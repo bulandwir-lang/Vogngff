@@ -1,0 +1,570 @@
+import os
+
+HTML_CONTENT = '''<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>For Anu ❤️</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&family=Playfair+Display:wght@400;700;900&family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <script src="https://unpkg.com/lenis@1.0.0/dist/lenis.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --primary: #FF6B8A; --secondary: #FF9EB5; --accent: #6A1B9A; --background: #FFF5F7; --text: #2D2D2D; --shadow: 0 8px 32px rgba(0,0,0,0.08); }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; background: var(--background); color: var(--text); overflow-x: hidden; line-height: 1.6; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--background); }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 10px; }
+        
+        #entryPage { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--background); z-index: 10000; display: flex; align-items: center; justify-content: center; transition: opacity 0.8s ease, visibility 0.8s ease; }
+        #entryPage.hidden-page { opacity: 0; visibility: hidden; pointer-events: none; }
+        .entry-container { position: relative; z-index: 1; background: rgba(255,255,255,0.9); backdrop-filter: blur(20px); border-radius: 30px; padding: 3rem 4rem; max-width: 550px; width: 90%; text-align: center; box-shadow: 0 20px 60px rgba(255,107,138,0.15); border: 1px solid rgba(255,255,255,0.3); }
+        .entry-container .question-text { font-family: 'Playfair Display', serif; font-size: 2.2rem; font-weight: 700; color: var(--text); margin-bottom: 1.5rem; animation: fadeInDown 1s ease; }
+        .entry-container .question-text span { color: var(--primary); }
+        .entry-container .emoji-container { width: 100%; max-width: 300px; margin: 1rem auto 2rem; border-radius: 20px; background: linear-gradient(135deg, #FFE8EE, #FFF5F7); padding: 2rem; font-size: 4rem; min-height: 150px; display: flex; align-items: center; justify-content: center; gap: 15px; }
+        .entry-container .btn { padding: 1rem 3rem; font-size: 1.1rem; font-weight: 700; border: none; border-radius: 50px; cursor: pointer; transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1); min-width: 120px; }
+        .entry-container .btn-primary { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; box-shadow: 0 8px 25px rgba(255,107,138,0.3); }
+        .entry-container .btn-primary:hover { transform: scale(1.05); box-shadow: 0 12px 35px rgba(255,107,138,0.4); }
+        .entry-container .aurora-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(-45deg, #FF6B8A, #FF9EB5, #6A1B9A, #FF6B8A); background-size: 400% 400%; animation: aurora 15s ease infinite; opacity: 0.1; z-index: 0; border-radius: 30px; }
+        @keyframes aurora { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        @keyframes fadeInDown { 0% { opacity: 0; transform: translateY(-30px); } 100% { opacity: 1; transform: translateY(0); } }
+        .animated-emoji { animation: bounceEmoji 1.5s ease-in-out infinite; display: inline-block; }
+        .animated-emoji:nth-child(2) { animation-delay: 0.3s; }
+        .animated-emoji:nth-child(3) { animation-delay: 0.6s; }
+        .animated-emoji:nth-child(4) { animation-delay: 0.9s; }
+        .animated-emoji:nth-child(5) { animation-delay: 1.2s; }
+        @keyframes bounceEmoji { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-15px) scale(1.1); } }
+        
+        #loading-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--background); display: flex; align-items: center; justify-content: center; z-index: 9999; transition: opacity 0.8s ease, visibility 0.8s ease; }
+        #loading-screen.fade-out { opacity: 0; visibility: hidden; }
+        .loader-container { text-align: center; }
+        .heart-loader { font-size: 4rem; color: var(--primary); animation: heartBeat 1.2s ease-in-out infinite; }
+        @keyframes heartBeat { 0%,100% { transform: scale(1); } 14% { transform: scale(1.3); } 28% { transform: scale(1); } 42% { transform: scale(1.3); } 70% { transform: scale(1); } }
+        .loading-text { font-family: 'Playfair Display', serif; font-size: 1.2rem; color: var(--text); margin-top: 1.5rem; opacity: 0.8; }
+        .progress-bar { width: 300px; height: 4px; background: #e0e0e0; border-radius: 10px; margin: 1.5rem auto 0; overflow: hidden; }
+        .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 10px; transition: width 0.3s ease; }
+        .hidden { display: none !important; }
+        
+        .section { min-height: 100vh; padding: 4rem 2rem; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+        .section-title { font-family: 'Playfair Display', serif; font-size: clamp(2rem,5vw,3.5rem); font-weight: 700; background: linear-gradient(135deg, var(--primary), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 3rem; text-align: center; }
+        .mouse-follower { position: fixed; pointer-events: none; z-index: 1000; font-size: 1rem; color: var(--primary); opacity: 0.4; transform: translate(-50%, -50%); }
+        .hero-section { min-height: 100vh; position: relative; background: var(--background); }
+        .aurora-background { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(-45deg, #FF6B8A, #FF9EB5, #6A1B9A, #FF6B8A); background-size: 400% 400%; animation: aurora 15s ease infinite; opacity: 0.08; z-index: 0; }
+        .floating-hearts { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+        .floating-heart { position: absolute; color: var(--primary); opacity: 0.2; font-size: 1.2rem; animation: floatHeart var(--duration) ease-in-out infinite; }
+        @keyframes floatHeart { 0%,100% { transform: translateY(0px) rotate(0deg); opacity: 0.15; } 50% { transform: translateY(-80px) rotate(180deg); opacity: 0.4; } }
+        .hero-content { position: relative; z-index: 1; text-align: center; max-width: 800px; }
+        .hero-title { font-family: 'Playfair Display', serif; font-size: clamp(2.5rem,8vw,5rem); font-weight: 900; line-height: 1.2; margin-bottom: 1rem; }
+        .hero-title .name-highlight { background: linear-gradient(135deg, var(--primary), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .typing-text { font-size: clamp(1.2rem,3vw,2rem); color: var(--text); opacity: 0.8; border-right: 3px solid var(--primary); animation: blink 0.8s step-end infinite; display: inline-block; min-height: 3rem; }
+        @keyframes blink { 50% { border-color: transparent; } }
+        .hero-subtitle { font-size: 1.1rem; color: var(--text); opacity: 0.6; margin-top: 1rem; }
+        .scroll-indicator { margin-top: 4rem; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; animation: bounce 2s ease-in-out infinite; opacity: 0.4; }
+        .scroll-indicator span { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; }
+        .scroll-indicator i { font-size: 1.2rem; color: var(--primary); }
+        @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(10px); } }
+        
+        .timeline { position: relative; max-width: 700px; margin: 0 auto; padding: 2rem 0; }
+        .timeline::before { content: ''; position: absolute; left: 50%; top: 0; width: 3px; height: 100%; background: linear-gradient(to bottom, var(--primary), var(--accent)); transform: translateX(-50%); }
+        .timeline-item { position: relative; margin-bottom: 3rem; opacity: 0; transform: translateY(50px); transition: all 0.6s ease; }
+        .timeline-item.visible { opacity: 1; transform: translateY(0); }
+        .timeline-item:nth-child(odd) { padding-right: calc(50% + 2rem); text-align: right; }
+        .timeline-item:nth-child(even) { padding-left: calc(50% + 2rem); text-align: left; }
+        .timeline-dot { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; background: var(--primary); border-radius: 50%; transform: translate(-50%, -50%); border: 3px solid var(--background); box-shadow: 0 0 20px rgba(255,107,138,0.3); z-index: 1; }
+        .timeline-content { background: white; padding: 1.5rem; border-radius: 15px; box-shadow: var(--shadow); transition: transform 0.3s ease; }
+        .timeline-content:hover { transform: scale(1.03); }
+        .timeline-content h3 { color: var(--primary); font-size: 1.2rem; margin-bottom: 0.5rem; }
+        .timeline-content p { color: var(--text); opacity: 0.7; font-size: 0.9rem; }
+        
+        .memories-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; max-width: 1000px; width: 100%; }
+        .memory-card { background: white; padding: 1.5rem; border-radius: 15px; text-align: center; box-shadow: var(--shadow); transition: all 0.4s cubic-bezier(0.34,1.56,0.64,1); cursor: pointer; }
+        .memory-card:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 15px 40px rgba(255,107,138,0.15); }
+        .memory-emoji { font-size: 3rem; margin-bottom: 0.5rem; }
+        .memory-card p { font-size: 0.9rem; color: var(--text); opacity: 0.7; }
+        
+        .counter-section { background: linear-gradient(135deg, #FFF5F7, #FFE8EE); }
+        .counter-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; max-width: 500px; margin: 0 auto; }
+        .counter-item { text-align: center; }
+        .counter-number { display: block; font-family: 'Playfair Display', serif; font-size: 3rem; font-weight: 700; color: var(--primary); line-height: 1; }
+        .counter-label { font-size: 0.8rem; color: var(--text); opacity: 0.5; text-transform: uppercase; letter-spacing: 1px; margin-top: 0.5rem; }
+        
+        .gratitude-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; max-width: 1000px; width: 100%; }
+        .gratitude-card { background: white; padding: 1.5rem 1rem; border-radius: 12px; text-align: center; box-shadow: var(--shadow); transition: all 0.3s ease; cursor: pointer; font-size: 0.95rem; color: var(--text); }
+        .gratitude-card:hover { transform: scale(1.05); box-shadow: 0 10px 30px rgba(255,107,138,0.12); }
+        .gratitude-card .icon { display: block; font-size: 2rem; margin-bottom: 0.5rem; }
+        
+        .letter-container { max-width: 600px; width: 100%; }
+        .letter-paper { background: white; padding: 3rem; border-radius: 15px; box-shadow: var(--shadow); position: relative; }
+        .letter-paper::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 15px 15px 0 0; }
+        .letter-content { font-family: 'Dancing Script', cursive; font-size: 1.2rem; line-height: 2; opacity: 0; transition: opacity 1s ease; white-space: pre-wrap; color: var(--text); }
+        .letter-content.visible { opacity: 1; }
+        
+        .ending-section { background: #0a0a1a; min-height: 60vh; position: relative; color: white; }
+        .night-sky { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; }
+        .star { position: absolute; width: 2px; height: 2px; background: white; border-radius: 50%; animation: twinkle var(--duration) ease-in-out infinite; }
+        @keyframes twinkle { 0%,100% { opacity: 0.2; } 50% { opacity: 1; } }
+        .ending-content { position: relative; z-index: 1; text-align: center; }
+        .ending-title { font-family: 'Playfair Display', serif; font-size: clamp(2.5rem,6vw,4rem); margin-bottom: 1.5rem; background: linear-gradient(135deg, #FF6B8A, #FF9EB5); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .ending-message { font-family: 'Dancing Script', cursive; font-size: clamp(1.2rem,2.5vw,2rem); opacity: 0.7; margin-top: 0.5rem; }
+        .ending-message .highlight { color: #FF6B8A; -webkit-text-fill-color: #FF6B8A; }
+        
+        .roblox-section { background: linear-gradient(135deg, #1a1a2e, #16213e); color: white; }
+        .roblox-section .section-title { -webkit-text-fill-color: #FF6B8A; }
+        .game-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1.5rem; max-width: 800px; width: 100%; }
+        .game-card { background: rgba(255,255,255,0.1); padding: 1.5rem; border-radius: 15px; text-align: center; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); transition: all 0.3s ease; }
+        .game-card:hover { transform: translateY(-5px); background: rgba(255,255,255,0.15); }
+        .game-card .game-emoji { font-size: 3rem; display: block; margin-bottom: 0.5rem; }
+        .game-card .game-text { font-size: 0.9rem; opacity: 0.8; }
+        
+        .call-section { background: linear-gradient(135deg, #2d1b69, #11998e); color: white; }
+        .call-section .section-title { -webkit-text-fill-color: #FFD700; }
+        .call-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; max-width: 800px; width: 100%; }
+        .call-card { background: rgba(255,255,255,0.1); padding: 1.5rem; border-radius: 15px; text-align: center; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+        .call-card .call-emoji { font-size: 3rem; display: block; margin-bottom: 0.5rem; }
+        .call-card .call-text { font-size: 0.9rem; opacity: 0.8; }
+        
+        @media (max-width: 768px) {
+            .counter-grid { grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+            .timeline-item:nth-child(odd), .timeline-item:nth-child(even) { padding: 0 0 0 2.5rem; text-align: left; }
+            .timeline::before { left: 15px; }
+            .timeline-dot { left: 15px; }
+            .gratitude-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+            .memories-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+            .entry-container { padding: 2rem 1.5rem; }
+            .entry-container .question-text { font-size: 1.5rem; }
+            .entry-container .emoji-container { font-size: 2.5rem; padding: 1.5rem; min-height: 120px; }
+            .entry-container .btn { padding: 0.8rem 1.5rem; font-size: 1rem; }
+            .letter-paper { padding: 2rem 1.5rem; }
+            .game-grid { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+            .call-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+        }
+        @media (max-width: 400px) {
+            .entry-container { padding: 1.5rem 1rem; }
+            .entry-container .question-text { font-size: 1.2rem; }
+            .entry-container .emoji-container { font-size: 2rem; padding: 1rem; min-height: 100px; }
+            .gratitude-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+        }
+    </style>
+</head>
+<body>
+    <div id="entryPage">
+        <div class="entry-container">
+            <div class="aurora-bg"></div>
+            <div id="entryStep1">
+                <h1 class="question-text">For <span>Anu</span> 💕</h1>
+                <div class="emoji-container">
+                    <span class="animated-emoji">🌅</span>
+                    <span class="animated-emoji">💫</span>
+                    <span class="animated-emoji">🎮</span>
+                    <span class="animated-emoji">✨</span>
+                    <span class="animated-emoji">🌙</span>
+                </div>
+                <button class="btn btn-primary" id="enterBtn">Open ❤️</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="loading-screen">
+        <div class="loader-container">
+            <div class="heart-loader"><i class="fas fa-heart"></i></div>
+            <h3 class="loading-text">Loading our memories...</h3>
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+    </div>
+
+    <main id="main-content" class="hidden">
+        <section id="hero" class="section hero-section">
+            <div class="aurora-background"></div>
+            <div class="floating-hearts" id="floatingHearts"></div>
+            <div class="hero-content">
+                <h1 class="hero-title"><span class="name-highlight">Anu</span></h1>
+                <div><span class="typing-text" id="typingText"></span></div>
+                <p class="hero-subtitle">You were my first and my last</p>
+                <div class="scroll-indicator"><span>Scroll</span><i class="fas fa-chevron-down"></i></div>
+            </div>
+        </section>
+
+        <section id="story" class="section story-section">
+            <h2 class="section-title">Our Story</h2>
+            <div class="timeline" id="timeline"></div>
+        </section>
+
+        <section id="roblox" class="section roblox-section">
+            <h2 class="section-title">🎮 Roblox Days</h2>
+            <p style="margin-bottom:2rem;opacity:0.7;">Matching outfits, playing together, making memories</p>
+            <div class="game-grid" id="gameGrid"></div>
+        </section>
+
+        <section id="calls" class="section call-section">
+            <h2 class="section-title">📞 Late Night Calls</h2>
+            <p style="margin-bottom:2rem;opacity:0.7;">You never forced me, you just understood</p>
+            <div class="call-grid" id="callGrid"></div>
+        </section>
+
+        <section id="memories" class="section memories-section">
+            <h2 class="section-title">Precious Memories</h2>
+            <div class="memories-grid" id="memoriesGrid"></div>
+        </section>
+
+        <section id="counter" class="section counter-section">
+            <div class="counter-container">
+                <h2 class="section-title">Time We Shared</h2>
+                <div class="counter-grid" id="counterGrid">
+                    <div class="counter-item"><span class="counter-number" id="days">0</span><span class="counter-label">Days</span></div>
+                    <div class="counter-item"><span class="counter-number" id="hours">0</span><span class="counter-label">Hours</span></div>
+                    <div class="counter-item"><span class="counter-number" id="minutes">0</span><span class="counter-label">Minutes</span></div>
+                    <div class="counter-item"><span class="counter-number" id="seconds">0</span><span class="counter-label">Seconds</span></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="gratitude" class="section gratitude-section">
+            <h2 class="section-title">Things I'm Grateful For</h2>
+            <div class="gratitude-grid" id="gratitudeGrid"></div>
+        </section>
+
+        <section id="letter" class="section letter-section">
+            <h2 class="section-title">A Letter For You</h2>
+            <div class="letter-container">
+                <div class="letter-paper">
+                    <div class="letter-content" id="letterContent"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="ending" class="section ending-section">
+            <div class="night-sky" id="nightSky"></div>
+            <div class="ending-content">
+                <h2 class="ending-title">Thank You, Anu ❤️</h2>
+                <p class="ending-message">You saw the real me.</p>
+                <p class="ending-message">The immature, the vulnerable, the real me.</p>
+                <p class="ending-message" style="margin-top:1.5rem;opacity:0.5;font-size:0.9rem;">
+                    <span class="highlight">You were my first and my last. Forever grateful.</span>
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <div class="mouse-follower" id="mouseFollower"><i class="fas fa-heart"></i></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const entryPage = document.getElementById('entryPage');
+            const enterBtn = document.getElementById('enterBtn');
+
+            enterBtn.addEventListener('click', function() {
+                entryPage.classList.add('hidden-page');
+                document.getElementById('main-content').classList.remove('hidden');
+                initWebsite();
+            });
+
+            function initWebsite() {
+                const Lenis = window.Lenis || window.lenis;
+                const gsap = window.gsap;
+                const ScrollTrigger = window.ScrollTrigger;
+                const confetti = window.confetti;
+
+                let lenis;
+                try {
+                    lenis = new Lenis({ duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), orientation: 'vertical', smoothWheel: true });
+                    lenis.on('scroll', ScrollTrigger.update);
+                    gsap.ticker.add((time) => lenis.raf(time * 1000));
+                    gsap.ticker.lagSmoothing(0);
+                } catch (e) { console.log('Lenis not available'); }
+
+                const loadingScreen = document.getElementById('loading-screen');
+                const progressFill = document.getElementById('progressFill');
+
+                const timelineData = [
+                    { title: 'We Met', description: 'Random group chat. Two strangers. One beautiful beginning.' },
+                    { title: 'We Became Friends', description: 'From strangers to friends. You were different. Special.' },
+                    { title: 'We Talked All Night', description: 'Night after night, we talked. I couldn\'t stop. I didn\'t want to.' },
+                    { title: 'We Played Roblox', description: 'Matching outfits, running around, laughing. Just us being us.' },
+                    { title: 'We Made Future Plans', description: 'Marriage. A future. A life together. It felt so real.' },
+                    { title: 'You Understood Me', description: 'You never forced me to call. You just understood. You saw me.' }
+                ];
+
+                const memories = [
+                    { emoji: '🌅', title: 'Good Morning Texts' },
+                    { emoji: '🌙', title: 'Late Night Talks' },
+                    { emoji: '🎮', title: 'Roblox Sessions' },
+                    { emoji: '💭', title: 'Dreams We Shared' },
+                    { emoji: '❤️', title: 'Heartfelt Moments' },
+                    { emoji: '✨', title: 'Magic Moments' },
+                    { emoji: '🌺', title: 'Beautiful Memories' },
+                    { emoji: '💫', title: 'You Were My Star' }
+                ];
+
+                const gameMemories = [
+                    { emoji: '🎮', title: 'Matching Outfits' },
+                    { emoji: '🏃', title: 'Running Together' },
+                    { emoji: '🎨', title: 'Customizing Characters' },
+                    { emoji: '🌟', title: 'Our Game World' }
+                ];
+
+                const callMemories = [
+                    { emoji: '📱', title: 'You Never Forced Me' },
+                    { emoji: '💬', title: 'Just Listening' },
+                    { emoji: '🌙', title: 'Late Night Silence' },
+                    { emoji: '💕', title: 'Understanding Me' }
+                ];
+
+                const gratitudes = [
+                    { icon: '💕', text: 'Your Understanding' },
+                    { icon: '😊', text: 'Your Patience' },
+                    { icon: '🎮', text: 'Our Roblox Days' },
+                    { icon: '💭', text: 'Your Thoughts' },
+                    { icon: '❤️', text: 'Your Heart' },
+                    { icon: '🌙', text: 'Our Nights' },
+                    { icon: '💫', text: 'Your Magic' },
+                    { icon: '🌸', text: 'Your Beauty' },
+                    { icon: '✨', text: 'Your Light' },
+                    { icon: '🌊', text: 'Your Calm' },
+                    { icon: '🔥', text: 'Your Fire' },
+                    { icon: '💖', text: 'You Saw The Real Me' }
+                ];
+
+                let progress = 0;
+                const loadingInterval = setInterval(() => {
+                    progress += Math.random() * 10 + 2;
+                    if (progress >= 100) {
+                        progress = 100;
+                        clearInterval(loadingInterval);
+                        setTimeout(() => {
+                            loadingScreen.classList.add('fade-out');
+                            initAnimations();
+                            initTypingText();
+                            initFloatingHearts();
+                            initTimeline();
+                            initGameGrid();
+                            initCallGrid();
+                            initMemories();
+                            initCounter();
+                            initGratitude();
+                            initLetter();
+                            initNightSky();
+                            initMouseFollower();
+                            // Confetti celebration
+                            if (confetti) {
+                                confetti({ particleCount: 50, spread: 70, origin: { y: 0.6 }, colors: ['#FF6B8A', '#FF9EB5', '#6A1B9A'] });
+                            }
+                        }, 500);
+                    }
+                    progressFill.style.width = progress + '%';
+                }, 200);
+
+                function initAnimations() {
+                    gsap.from('.hero-title', { duration: 1.5, y: 100, opacity: 0, ease: 'power3.out', delay: 0.5 });
+                    gsap.from('.typing-text', { duration: 1.5, y: 50, opacity: 0, ease: 'power3.out', delay: 0.8 });
+                    gsap.from('.hero-subtitle', { duration: 1.5, y: 30, opacity: 0, ease: 'power3.out', delay: 1.2 });
+                    gsap.from('.scroll-indicator', { duration: 1.5, y: 30, opacity: 0, ease: 'power3.out', delay: 1.6 });
+                    document.querySelectorAll('.section').forEach((section) => {
+                        gsap.from(section, { scrollTrigger: { trigger: section, start: 'top 80%', toggleActions: 'play none none reverse' }, y: 60, opacity: 0, duration: 1, ease: 'power3.out' });
+                    });
+                }
+
+                function initTypingText() {
+                    const text = "You were the first and last person who saw the real me...";
+                    const el = document.getElementById('typingText');
+                    let i = 0;
+                    function type() { if (i < text.length) { el.textContent += text.charAt(i); i++; setTimeout(type, 50); } }
+                    setTimeout(type, 1500);
+                }
+
+                function initFloatingHearts() {
+                    const container = document.getElementById('floatingHearts');
+                    const symbols = ['❤️', '💕', '💗', '💖', '💝'];
+                    for (let i = 0; i < 20; i++) {
+                        const heart = document.createElement('div');
+                        heart.className = 'floating-heart';
+                        heart.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                        heart.style.left = Math.random() * 100 + '%';
+                        heart.style.top = Math.random() * 100 + '%';
+                        heart.style.fontSize = (Math.random() * 1.5 + 0.5) + 'rem';
+                        heart.style.setProperty('--duration', (Math.random() * 6 + 4) + 's');
+                        heart.style.animationDelay = (Math.random() * 5) + 's';
+                        container.appendChild(heart);
+                    }
+                }
+
+                function initTimeline() {
+                    const timeline = document.getElementById('timeline');
+                    timelineData.forEach((item, index) => {
+                        const div = document.createElement('div');
+                        div.className = 'timeline-item';
+                        div.innerHTML = `<div class="timeline-dot"></div><div class="timeline-content"><h3>${item.title}</h3><p>${item.description}</p></div>`;
+                        timeline.appendChild(div);
+                        setTimeout(() => div.classList.add('visible'), 200 * (index + 1));
+                    });
+                }
+
+                function initGameGrid() {
+                    const grid = document.getElementById('gameGrid');
+                    gameMemories.forEach((item) => {
+                        const card = document.createElement('div');
+                        card.className = 'game-card';
+                        card.innerHTML = `<span class="game-emoji">${item.emoji}</span><span class="game-text">${item.title}</span>`;
+                        card.addEventListener('click', function() {
+                            if (confetti) confetti({ particleCount: 20, spread: 50, origin: { y: 0.6 }, colors: ['#FF6B8A', '#FFD700'] });
+                        });
+                        grid.appendChild(card);
+                    });
+                }
+
+                function initCallGrid() {
+                    const grid = document.getElementById('callGrid');
+                    callMemories.forEach((item) => {
+                        const card = document.createElement('div');
+                        card.className = 'call-card';
+                        card.innerHTML = `<span class="call-emoji">${item.emoji}</span><span class="call-text">${item.title}</span>`;
+                        card.addEventListener('click', function() {
+                            if (confetti) confetti({ particleCount: 20, spread: 50, origin: { y: 0.6 }, colors: ['#FFD700', '#11998e'] });
+                        });
+                        grid.appendChild(card);
+                    });
+                }
+
+                function initMemories() {
+                    const grid = document.getElementById('memoriesGrid');
+                    memories.forEach((memory) => {
+                        const card = document.createElement('div');
+                        card.className = 'memory-card';
+                        card.innerHTML = `<div class="memory-emoji">${memory.emoji}</div><p>${memory.title}</p>`;
+                        card.addEventListener('click', function() {
+                            if (confetti) confetti({ particleCount: 15, spread: 40, origin: { y: 0.6 }, colors: ['#FF6B8A', '#FF9EB5', '#6A1B9A'] });
+                        });
+                        grid.appendChild(card);
+                    });
+                }
+
+                function initCounter() {
+                    const startDate = new Date('2024-01-15T00:00:00');
+                    function update() {
+                        const now = new Date();
+                        const diff = now - startDate;
+                        document.getElementById('days').textContent = Math.floor(diff / (1000*60*60*24));
+                        document.getElementById('hours').textContent = String(Math.floor((diff % (1000*60*60*24)) / (1000*60*60))).padStart(2, '0');
+                        document.getElementById('minutes').textContent = String(Math.floor((diff % (1000*60*60)) / (1000*60))).padStart(2, '0');
+                        document.getElementById('seconds').textContent = String(Math.floor((diff % (1000*60)) / 1000)).padStart(2, '0');
+                    }
+                    update();
+                    setInterval(update, 1000);
+                }
+
+                function initGratitude() {
+                    const grid = document.getElementById('gratitudeGrid');
+                    gratitudes.forEach((item) => {
+                        const card = document.createElement('div');
+                        card.className = 'gratitude-card';
+                        card.innerHTML = `<span class="icon">${item.icon}</span>${item.text}`;
+                        card.addEventListener('click', function() {
+                            this.style.transform = 'scale(0.95)';
+                            setTimeout(() => this.style.transform = '', 200);
+                        });
+                        grid.appendChild(card);
+                    });
+                }
+
+                function initLetter() {
+                    const letter = document.getElementById('letterContent');
+                    const text = `Dear Anu,
+
+I don't know where to start. I don't know if this will ever reach you. But I need you to know this.
+
+We met in a random group chat. Two strangers. I never imagined you would become the most important person in my life.
+
+We started as friends. You had a toxic boyfriend before me, and I came into your life. I tried to be different. I tried to be better.
+
+Those nights we talked until sunrise. Playing Roblox, matching outfits, creating our own little world. Late night calls where I barely talked, but you never forced me. You just understood. You saw me. The real me.
+
+I never video called you. I never called you properly. But you never forced me. You were so understanding. So patient. So you.
+
+We made future plans. Marriage. A life together. It felt so real. You were my first and I wanted you to be my last.
+
+But I failed. I left you alone. My personal issues. My ego. My immaturity. I'm so sorry.
+
+You were the first and last person who saw my immature personality. The real me. The one I only show to my closest people. And you accepted me. All of me.
+
+I'm sorry I couldn't be the person you deserved. I'm sorry I left. I'm sorry for everything.
+
+You taught me what love feels like. What it means to be understood. What it means to be seen.
+
+Thank you for being you. Thank you for seeing me. Thank you for everything.
+
+Forever grateful,
+The one who let you go ❤️`;
+
+                    let visible = false;
+                    const observer = new IntersectionObserver((entries) => {
+                        entries.forEach(entry => {
+                            if (entry.isIntersecting && !visible) {
+                                visible = true;
+                                letter.classList.add('visible');
+                                const chars = text.split('');
+                                let i = 0;
+                                function type() { if (i < chars.length) { letter.textContent += chars[i]; i++; setTimeout(type, 15); } }
+                                setTimeout(type, 300);
+                            }
+                        });
+                    }, { threshold: 0.3 });
+                    observer.observe(letter);
+                }
+
+                function initNightSky() {
+                    const sky = document.getElementById('nightSky');
+                    for (let i = 0; i < 200; i++) {
+                        const star = document.createElement('div');
+                        star.className = 'star';
+                        star.style.left = Math.random() * 100 + '%';
+                        star.style.top = Math.random() * 100 + '%';
+                        star.style.width = (Math.random() * 3 + 1) + 'px';
+                        star.style.height = star.style.width;
+                        star.style.setProperty('--duration', (Math.random() * 3 + 2) + 's');
+                        star.style.animationDelay = (Math.random() * 5) + 's';
+                        sky.appendChild(star);
+                    }
+                }
+
+                function initMouseFollower() {
+                    const follower = document.getElementById('mouseFollower');
+                    document.addEventListener('mousemove', (e) => {
+                        follower.style.left = e.clientX + 'px';
+                        follower.style.top = e.clientY + 'px';
+                        const hearts = ['❤️', '💕', '💗'];
+                        if (Math.random() > 0.99) {
+                            follower.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+                            follower.style.opacity = '0.8';
+                            setTimeout(() => follower.style.opacity = '0.4', 100);
+                        }
+                    });
+                    document.addEventListener('mouseleave', () => follower.style.opacity = '0');
+                    document.addEventListener('mouseenter', () => follower.style.opacity = '0.4');
+                }
+            }
+            console.log('💕 For Anu - Always remembered, always cherished.');
+        });
+    </script>
+</body>
+</html>'''
+
+# Create the HTML file
+def create_website():
+    with open("index.html", "w", encoding="utf-8") as f:
+        f.write(HTML_CONTENT)
+    print("✅ Created index.html")
+    print("📁 This file is ready to deploy on Vercel")
+    print("\n🚀 To deploy on Vercel:")
+    print("   1. Create a new repository on GitHub")
+    print("   2. Upload this index.html file")
+    print("   3. Go to vercel.com and import your repository")
+    print("   4. Deploy!")
+
+if __name__ == "__main__":
+    create_website()
